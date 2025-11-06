@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChronoPulse - Aesthetic Offline Event Counter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ===== CSS VARIABLES & THEMES ===== */
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --accent-color: #f59e0b;
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s ease;
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --glass-blur: blur(20px);
+            --border-radius: 20px;
+            --font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .theme-party {
+            --primary-color: #ec4899;
+            --secondary-color: #fbbf24;
+            --accent-color: #a855f7;
+            --bg-color: #fdf2f8;
+            --text-color: #831843;
+            --glass-bg: rgba(236, 72, 153, 0.15);
+            --glass-border: rgba(236, 72, 153, 0.25);
+        }
+
+        .theme-anniversary {
+            --primary-color: #f472b6;
+            --secondary-color: #f9a8d4;
+            --accent-color: #fde68a;
+            --bg-color: #fdf2f8;
+            --text-color: #9d174d;
+            --glass-bg: rgba(244, 114, 182, 0.15);
+            --glass-border: rgba(244, 114, 182, 0.25);
+        }
+
+        .theme-deadline {
+            --primary-color: #ef4444;
+            --secondary-color: #f87171;
+            --accent-color: #fca5a5;
+            --bg-color: #fef2f2;
+            --text-color: #991b1b;
+            --glass-bg: rgba(239, 68, 68, 0.15);
+            --glass-border: rgba(239, 68, 68, 0.25);
+        }
+
+        .theme-relaxation {
+            --primary-color: #0ea5e9;
+            --secondary-color: #38bdf8;
+            --accent-color: #7dd3fc;
+            --bg-color: #f0f9ff;
+            --text-color: #0c4a6e;
+            --glass-bg: rgba(14, 165, 233, 0.15);
+            --glass-border: rgba(14, 165, 233, 0.25);
+        }
+
+        .theme-birthday {
+            --primary-color: #ec4899;
+            --secondary-color: #f0abfc;
+            --accent-color: #fbbf24;
+            --bg-color: #fdf2f8;
+            --text-color: #831843;
+            --glass-bg: rgba(236, 72, 153, 0.1);
+            --glass-border: rgba(236, 72, 153, 0.2);
+        }
+
+        .theme-custom-1 { --primary-color: #10b981; --secondary-color: #34d399; --accent-color: #f59e0b; --bg-color: #f0fdf4; --text-color: #065f46; }
+        .theme-custom-2 { --primary-color: #8b5cf6; --secondary-color: #c4b5fd; --accent-color: #f59e0b; --bg-color: #faf5ff; --text-color: #5b21b6; }
+
+        /* ===== BASE STYLES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: var(--transition);
+            min-height: 100vh;
+            padding: 20px;
+            background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.05) 1px, transparent 0);
+            background-size: 20px 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ===== HEADER & CONTROLS ===== */
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+        }
+
+        .tagline {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            opacity: 0.8;
+        }
+
+        .app-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            transition: var(--transition);
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ===== DASHBOARD & EVENT CARDS ===== */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .event-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .event-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        .event-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .event-emoji {
+            font-size: 2.5rem;
+            flex-shrink: 0;
+        }
+
+        .event-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .event-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .event-date {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .countdown {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .time-unit {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .time-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 5px;
+            line-height: 1;
+            display: block;
+        }
+
+        .time-label {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-container {
+            height: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .event-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            font-size: 0.9rem;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--glass-bg);
+            color: var(--text-color);
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ===== ADD EVENT BUTTON ===== */
+        .add-event-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            z-index: 1000;
+            transition: var(--transition);
+            border: none;
+        }
+
+        .add-event-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        /* ===== MODALS ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: var(--transition);
+            background: none;
+            border: none;
+            color: var(--text-color);
+        }
+
+        .close-modal:hover {
+            opacity: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            font-size: 1rem;
+            transition: var(--transition);
+            color: var(--text-color);
+            backdrop-filter: var(--glass-blur);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .theme-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .theme-option {
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .theme-option:hover {
+            transform: scale(1.05);
+        }
+
+        .theme-option.active {
+            border-color: var(--text-color);
+            transform: scale(1.05);
+        }
+
+        .theme-party-bg { background: linear-gradient(135deg, #ec4899, #fbbf24); }
+        .theme-anniversary-bg { background: linear-gradient(135deg, #f472b6, #f9a8d4); }
+        .theme-deadline-bg { background: linear-gradient(135deg, #ef4444, #f87171); }
+        .theme-relaxation-bg { background: linear-gradient(135deg, #0ea5e9, #38bdf8); }
+        .theme-birthday-bg { background: linear-gradient(135deg, #ec4899, #f0abfc); }
+        .theme-custom-1-bg { background: linear-gradient(135deg, #10b981, #34d399); }
+        .theme-custom-2-bg { background: linear-gradient(135deg, #8b5cf6, #c4b5fd); }
+
+        /* ===== FULLSCREEN COUNTDOWN ===== */
+        .fullscreen-countdown {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3000;
+            overflow: hidden;
+        }
+
+        .fullscreen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(20px);
+            z-index: -1;
+        }
+
+        .countdown-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            opacity: 0.7;
+            transition: var(--transition);
+            object-fit: cover;
+        }
+
+        .countdown-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            padding: 40px 20px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .countdown-title {
+            font-size: clamp(2rem, 6vw, 4rem);
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .countdown-title-emoji {
+            font-size: 1.2em;
+        }
+
+        .countdown-display {
+            display: flex;
+            gap: clamp(15px, 3vw, 30px);
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1000px;
+        }
+
+        .fullscreen-time-unit {
+            text-align: center;
+            min-width: clamp(100px, 20vw, 160px);
+            padding: 20px;
+        }
+
+        .fullscreen-time-value {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            margin-bottom: 15px;
+            line-height: 1;
+            display: block;
+            height: 1.2em;
+            overflow: hidden;
+        }
+
+        .fullscreen-time-label {
+            font-size: clamp(0.9rem, 2vw, 1.3rem);
+            opacity: 0.9;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .countdown-controls {
+            display: flex;
+            gap: 20px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .style-selector {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .style-option {
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: var(--transition);
+            backdrop-filter: var(--glass-blur);
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-color);
+        }
+
+        .style-option.active {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .style-option:hover {
+            transform: translateY(-2px);
+        }
+
+        /* ===== COUNTDOWN STYLES ===== */
+        .glass-style .countdown-content {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(40px);
+            border-radius: 30px;
+            padding: 60px 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin: 40px;
+        }
+
+        .neon-style .fullscreen-time-value {
+            text-shadow: 
+                0 0 10px var(--primary-color),
+                0 0 20px var(--primary-color),
+                0 0 30px var(--primary-color),
+                0 0 40px var(--secondary-color);
+            animation: neon-pulse 1.5s infinite alternate;
+        }
+
+        @keyframes neon-pulse {
+            from { 
+                opacity: 0.8;
+                text-shadow: 
+                    0 0 5px var(--primary-color),
+                    0 0 10px var(--primary-color),
+                    0 0 15px var(--primary-color),
+                    0 0 20px var(--secondary-color);
+            }
+            to { 
+                opacity: 1;
+                text-shadow: 
+                    0 0 10px var(--primary-color),
+                    0 0 20px var(--primary-color),
+                    0 0 30px var(--primary-color),
+                    0 0 40px var(--secondary-color);
+            }
+        }
+
+        /* Flip Card Style */
+        .flip-style .fullscreen-time-unit {
+            perspective: 1000px;
+        }
+
+        .flip-style .fullscreen-time-value {
+            position: relative;
+            transform-style: preserve-3d;
+            display: inline-block;
+        }
+
+        .flip-digit {
+            display: inline-block;
+            position: relative;
+            width: 0.6em;
+            height: 1.2em;
+            margin: 0 0.05em;
+            perspective: 200px;
+        }
+
+        .flip-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 900;
+        }
+
+        .flip-card-back {
+            transform: rotateX(180deg);
+        }
+
+        .flip-card.flipping {
+            transform: rotateX(180deg);
+        }
+
+        /* Liquid Style */
+        .liquid-style .fullscreen-time-value {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: url(#liquid-blur);
+            animation: liquid-flow 3s ease-in-out infinite;
+        }
+
+        @keyframes liquid-flow {
+            0%, 100% { 
+                transform: translateY(0) scale(1);
+                filter: url(#liquid-blur) brightness(1);
+            }
+            50% { 
+                transform: translateY(-2px) scale(1.02);
+                filter: url(#liquid-blur) brightness(1.2);
+            }
+        }
+
+        /* ===== BACKGROUND EFFECTS ===== */
+        .floating-hearts {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 24px;
+            color: var(--primary-color);
+            opacity: 0.7;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+            100% { transform: translateY(0) rotate(360deg); }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent-color);
+            opacity: 0.7;
+            animation: confetti-fall 5s linear infinite;
+        }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotate(0deg); }
+            100% { transform: translateY(100vh) rotate(360deg); }
+        }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 4000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-emoji {
+            font-size: 1.5rem;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .toast-message {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: var(--transition);
+            padding: 4px;
+            border-radius: 4px;
+            color: var(--text-color);
+        }
+
+        .toast-close:hover {
+            opacity: 1;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ===== EMOJI PICKER ===== */
+        .emoji-picker {
+            display: none;
+            position: absolute;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: var(--shadow);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            z-index: 100;
+            max-width: 300px;
+            max-height: 200px;
+            overflow-y: auto;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+            right: 0;
+            left: 0;
+        }
+
+        .emoji-option {
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .emoji-option:hover {
+            background: rgba(0, 0, 0, 0.1);
+            transform: scale(1.2);
+        }
+
+        .emoji-input-container {
+            position: relative;
+        }
+
+        .emoji-trigger {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            opacity: 0.7;
+            transition: var(--transition);
+            padding: 4px;
+            border-radius: 4px;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+        }
+
+        .emoji-trigger:hover {
+            opacity: 1;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ===== BACKGROUND MANAGEMENT ===== */
+        .background-management {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .background-option {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .background-option:hover {
+            transform: scale(1.05);
+        }
+
+        .background-option.active {
+            border-color: var(--primary-color);
+        }
+
+        .background-option .remove-bg {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .background-option:hover .remove-bg {
+            opacity: 1;
+        }
+
+        .upload-background-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--glass-bg);
+            border: 2px dashed var(--glass-border);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .upload-background-btn:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h2 {
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .empty-state p {
+            opacity: 0.7;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .app-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .control-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .countdown {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .countdown-display {
+                gap: 10px;
+            }
+
+            .fullscreen-time-unit {
+                min-width: 100px;
+                padding: 15px;
+            }
+
+            .fullscreen-time-value {
+                font-size: 2.5rem;
+            }
+
+            .countdown-title {
+                font-size: 2rem;
+            }
+
+            .style-selector {
+                gap: 8px;
+            }
+
+            .style-option {
+                padding: 10px 15px;
+                font-size: 0.8rem;
+            }
+
+            .toast-container {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .glass-style .countdown-content {
+                margin: 20px;
+                padding: 40px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .fullscreen-time-unit {
+                min-width: 80px;
+                padding: 10px;
+            }
+
+            .fullscreen-time-value {
+                font-size: 2rem;
+            }
+
+            .fullscreen-time-label {
+                font-size: 0.8rem;
+            }
+
+            .countdown-title {
+                font-size: 1.5rem;
+                gap: 10px;
+            }
+
+            .event-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ChronoPulse</h1>
+            <p class="tagline">Your aesthetic offline event counter</p>
+        </header>
+
+        <div class="app-controls">
+            <button class="control-btn" id="exportBtn">
+                <i class="fas fa-file-export"></i> Export Data
+            </button>
+            <button class="control-btn" id="importBtn">
+                <i class="fas fa-file-import"></i> Import Data
+            </button>
+            <button class="control-btn" id="themeBtn">
+                <i class="fas fa-palette"></i> Change Theme
+            </button>
+            <button class="control-btn" id="backgroundsBtn">
+                <i class="fas fa-image"></i> Manage Backgrounds
+            </button>
+        </div>
+
+        <div class="dashboard" id="eventsDashboard">
+            <div class="empty-state" id="emptyState">
+                <i class="fas fa-calendar-plus"></i>
+                <h2>No events yet</h2>
+                <p>Add your first event to get started!</p>
+                <button class="btn btn-primary" id="addFirstEvent">
+                    <i class="fas fa-plus"></i> Add Event
+                </button>
+            </div>
+        </div>
+
+        <div class="add-event-btn" id="addEventBtn">
+            <i class="fas fa-plus"></i>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- Add Event Modal -->
+        <div class="modal" id="eventModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Add New Event</h2>
+                    <button class="close-modal" id="closeModal">&times;</button>
+                </div>
+                <form id="eventForm">
+                    <div class="form-group">
+                        <label for="eventName">Event Name</label>
+                        <input type="text" id="eventName" placeholder="e.g., Birthday, Project Deadline" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventEmoji">Event Emoji</label>
+                        <div class="emoji-input-container">
+                            <input type="text" id="eventEmoji" placeholder="Click to select emoji" readonly>
+                            <button type="button" class="emoji-trigger" id="emojiTrigger">😊</button>
+                            <div class="emoji-picker" id="emojiPicker"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDate">Event Date & Time</label>
+                        <input type="datetime-local" id="eventDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventType">Event Type</label>
+                        <select id="eventType">
+                            <option value="countdown">Countdown</option>
+                            <option value="countup">Count Up</option>
+                            <option value="progress">Progress Bar</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Notification Alert</label>
+                        <select id="eventNotification">
+                            <option value="0">No alert</option>
+                            <option value="5">5 minutes before</option>
+                            <option value="15">15 minutes before</option>
+                            <option value="30">30 minutes before</option>
+                            <option value="60">1 hour before</option>
+                            <option value="1440">1 day before</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Theme</label>
+                        <div class="theme-selector">
+                            <div class="theme-option theme-party-bg active" data-theme="party">Party</div>
+                            <div class="theme-option theme-anniversary-bg" data-theme="anniversary">Anniversary</div>
+                            <div class="theme-option theme-deadline-bg" data-theme="deadline">Deadline</div>
+                            <div class="theme-option theme-relaxation-bg" data-theme="relaxation">Relaxation</div>
+                            <div class="theme-option theme-birthday-bg" data-theme="birthday">Birthday</div>
+                            <div class="theme-option theme-custom-1-bg" data-theme="custom-1">Nature</div>
+                            <div class="theme-option theme-custom-2-bg" data-theme="custom-2">Royal</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-save"></i> Save Event
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Background Management Modal -->
+        <div class="modal" id="backgroundModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Manage Backgrounds</h2>
+                    <button class="close-modal" id="closeBackgroundModal">&times;</button>
+                </div>
+                <div class="form-group">
+                    <label>Upload Custom Background</label>
+                    <input type="file" id="backgroundUpload" accept="image/*" style="display: none;">
+                    <div class="background-management" id="backgroundGallery">
+                        <div class="background-option upload-background-btn" id="uploadBackgroundBtn">
+                            <i class="fas fa-plus"></i>
+                            <span style="font-size: 0.8rem; margin-top: 5px;">Add Image</span>
+                        </div>
+                        <!-- Backgrounds will be dynamically added here -->
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Current Fullscreen Background</label>
+                    <select id="currentBackgroundSelect">
+                        <option value="theme">Theme Background</option>
+                        <option value="none">No Background</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fullscreen Countdown -->
+        <div class="fullscreen-countdown" id="fullscreenCountdown">
+            <div class="fullscreen-overlay"></div>
+            <img class="countdown-bg" id="countdownBackground" src="" alt="" style="display: none;">
+            <div class="countdown-content">
+                <h1 class="countdown-title" id="fullscreenEventTitle">
+                    <span class="countdown-title-emoji" id="fullscreenEventEmoji"></span>
+                    <span id="fullscreenEventName">Event Name</span>
+                </h1>
+                <div class="countdown-display" id="fullscreenCountdownDisplay">
+                    <div class="fullscreen-time-unit">
+                        <div class="fullscreen-time-value" id="fullscreenDays">00</div>
+                        <div class="fullscreen-time-label">Days</div>
+                    </div>
+                    <div class="fullscreen-time-unit">
+                        <div class="fullscreen-time-value" id="fullscreenHours">00</div>
+                        <div class="fullscreen-time-label">Hours</div>
+                    </div>
+                    <div class="fullscreen-time-unit">
+                        <div class="fullscreen-time-value" id="fullscreenMinutes">00</div>
+                        <div class="fullscreen-time-label">Minutes</div>
+                    </div>
+                    <div class="fullscreen-time-unit">
+                        <div class="fullscreen-time-value" id="fullscreenSeconds">00</div>
+                        <div class="fullscreen-time-label">Seconds</div>
+                    </div>
+                </div>
+                
+                <div class="style-selector">
+                    <div class="style-option active" data-style="default">Default</div>
+                    <div class="style-option" data-style="flip">Flip Cards</div>
+                    <div class="style-option" data-style="liquid">Liquid</div>
+                    <div class="style-option" data-style="glass">Glass</div>
+                    <div class="style-option" data-style="neon">Neon</div>
+                </div>
+                
+                <div class="countdown-controls">
+                    <button class="btn btn-secondary" id="exitFullscreen">
+                        <i class="fas fa-times"></i> Exit
+                    </button>
+                    <button class="btn btn-primary" id="toggleBackground">
+                        <i class="fas fa-image"></i> Toggle BG
+                    </button>
+                    <button class="btn btn-secondary" id="changeBackground">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SVG Filters for Liquid Effect -->
+    <svg width="0" height="0">
+        <filter id="liquid-blur">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" result="liquid" />
+            <feComposite in="SourceGraphic" in2="liquid" operator="atop" />
+        </filter>
+    </svg>
+
+    <script>
+        // ===== DOM ELEMENTS =====
+        const eventsDashboard = document.getElementById('eventsDashboard');
+        const emptyState = document.getElementById('emptyState');
+        const addEventBtn = document.getElementById('addEventBtn');
+        const addFirstEvent = document.getElementById('addFirstEvent');
+        const eventModal = document.getElementById('eventModal');
+        const closeModal = document.getElementById('closeModal');
+        const eventForm = document.getElementById('eventForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const themeOptions = document.querySelectorAll('.theme-option');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const themeBtn = document.getElementById('themeBtn');
+        const backgroundsBtn = document.getElementById('backgroundsBtn');
+        const fullscreenCountdown = document.getElementById('fullscreenCountdown');
+        const fullscreenEventName = document.getElementById('fullscreenEventName');
+        const fullscreenEventEmoji = document.getElementById('fullscreenEventEmoji');
+        const fullscreenDays = document.getElementById('fullscreenDays');
+        const fullscreenHours = document.getElementById('fullscreenHours');
+        const fullscreenMinutes = document.getElementById('fullscreenMinutes');
+        const fullscreenSeconds = document.getElementById('fullscreenSeconds');
+        const exitFullscreen = document.getElementById('exitFullscreen');
+        const toggleBackground = document.getElementById('toggleBackground');
+        const changeBackground = document.getElementById('changeBackground');
+        const countdownBackground = document.getElementById('countdownBackground');
+        const styleOptions = document.querySelectorAll('.style-option');
+        const toastContainer = document.getElementById('toastContainer');
+        const emojiTrigger = document.getElementById('emojiTrigger');
+        const emojiPicker = document.getElementById('emojiPicker');
+        const eventEmoji = document.getElementById('eventEmoji');
+        const backgroundModal = document.getElementById('backgroundModal');
+        const closeBackgroundModal = document.getElementById('closeBackgroundModal');
+        const backgroundUpload = document.getElementById('backgroundUpload');
+        const uploadBackgroundBtn = document.getElementById('uploadBackgroundBtn');
+        const backgroundGallery = document.getElementById('backgroundGallery');
+        const currentBackgroundSelect = document.getElementById('currentBackgroundSelect');
+
+        // ===== STATE MANAGEMENT =====
+        let events = JSON.parse(localStorage.getItem('chronopulse-events')) || [];
+        let currentTheme = localStorage.getItem('chronopulse-theme') || 'default';
+        let customBackgrounds = JSON.parse(localStorage.getItem('chronopulse-backgrounds')) || [];
+        let currentBackground = localStorage.getItem('chronopulse-current-bg') || 'theme';
+        let editingEventId = null;
+        let currentFullscreenEvent = null;
+        let backgroundVisible = true;
+        let currentStyle = 'default';
+        let shownNotifications = JSON.parse(localStorage.getItem('chronopulse-notifications')) || [];
+        let flipPreviousValues = { days: '', hours: '', minutes: '', seconds: '' };
+
+        // Popular emojis for the picker
+        const popularEmojis = [
+            '🎉', '🎂', '🎁', '💖', '❤️', '⭐', '🌟', '✨', '🎊', '🎈',
+            '🏆', '📅', '⏰', '📌', '🔔', '🎵', '🏖️', '✈️', '🎓', '💍',
+            '💒', '🍰', '🎮', '📚', '💼', '🏠', '🌴', '🎨', '⚽', '🎭',
+            '📱', '💻', '🎬', '🍕', '☕', '🌅', '🌙', '🌈', '🔥', '💧'
+        ];
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDashboard();
+            applyTheme(currentTheme);
+            startCountdowns();
+            populateEmojiPicker();
+            loadBackgroundGallery();
+            setupBackgroundSelect();
+            checkUpcomingEvents();
+            
+            // Set min date to today for event date input
+            const today = new Date().toISOString().slice(0, 16);
+            document.getElementById('eventDate').min = today;
+        });
+
+        // ===== EVENT LISTENERS =====
+        addEventBtn.addEventListener('click', () => openModal());
+        addFirstEvent.addEventListener('click', () => openModal());
+        closeModal.addEventListener('click', () => closeModalWindow());
+        eventForm.addEventListener('submit', handleFormSubmit);
+        
+        themeOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                themeOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+            });
+        });
+
+        exportBtn.addEventListener('click', exportData);
+        importBtn.addEventListener('click', importData);
+        themeBtn.addEventListener('click', toggleTheme);
+        backgroundsBtn.addEventListener('click', () => openBackgroundModal());
+        exitFullscreen.addEventListener('click', closeFullscreen);
+        toggleBackground.addEventListener('click', toggleBackgroundVisibility);
+        changeBackground.addEventListener('click', () => openBackgroundModal());
+        
+        styleOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                styleOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                currentStyle = option.dataset.style;
+                applyCountdownStyle(currentStyle);
+            });
+        });
+
+        emojiTrigger.addEventListener('click', toggleEmojiPicker);
+        document.addEventListener('click', (e) => {
+            if (!emojiPicker.contains(e.target) && e.target !== emojiTrigger) {
+                emojiPicker.style.display = 'none';
+            }
+        });
+
+        closeBackgroundModal.addEventListener('click', () => closeBackgroundModalWindow());
+        uploadBackgroundBtn.addEventListener('click', () => backgroundUpload.click());
+        backgroundUpload.addEventListener('change', handleBackgroundUpload);
+        currentBackgroundSelect.addEventListener('change', handleBackgroundChange);
+
+        // ===== CORE FUNCTIONS =====
+
+        function openModal(eventId = null) {
+            editingEventId = eventId;
+            
+            if (eventId) {
+                // Editing existing event
+                modalTitle.textContent = 'Edit Event';
+                const event = events.find(e => e.id === eventId);
+                document.getElementById('eventName').value = event.name;
+                document.getElementById('eventEmoji').value = event.emoji;
+                document.getElementById('eventDate').value = event.date;
+                document.getElementById('eventType').value = event.type;
+                document.getElementById('eventNotification').value = event.notification || '0';
+                
+                // Set theme
+                themeOptions.forEach(opt => {
+                    opt.classList.toggle('active', opt.dataset.theme === event.theme);
+                });
+            } else {
+                // Adding new event
+                modalTitle.textContent = 'Add New Event';
+                eventForm.reset();
+                document.getElementById('eventNotification').value = '0';
+                
+                // Set default theme to first option
+                themeOptions.forEach((opt, index) => {
+                    opt.classList.toggle('active', index === 0);
+                });
+            }
+            
+            eventModal.style.display = 'flex';
+        }
+
+        function closeModalWindow() {
+            eventModal.style.display = 'none';
+            editingEventId = null;
+            emojiPicker.style.display = 'none';
+        }
+
+        function openBackgroundModal() {
+            backgroundModal.style.display = 'flex';
+        }
+
+        function closeBackgroundModalWindow() {
+            backgroundModal.style.display = 'none';
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const eventData = {
+                id: editingEventId || Date.now().toString(),
+                name: document.getElementById('eventName').value,
+                emoji: document.getElementById('eventEmoji').value || '📅',
+                date: document.getElementById('eventDate').value,
+                type: document.getElementById('eventType').value,
+                notification: document.getElementById('eventNotification').value,
+                theme: document.querySelector('.theme-option.active').dataset.theme,
+                createdAt: editingEventId ? 
+                    events.find(e => e.id === editingEventId).createdAt : 
+                    new Date().toISOString()
+            };
+            
+            if (editingEventId) {
+                // Update existing event
+                const index = events.findIndex(e => e.id === editingEventId);
+                events[index] = eventData;
+            } else {
+                // Add new event
+                events.push(eventData);
+            }
+            
+            saveEvents();
+            updateDashboard();
+            closeModalWindow();
+            
+            // Show success toast
+            showToast('Event Saved', `${eventData.name} has been ${editingEventId ? 'updated' : 'added'}!`, eventData.emoji);
+        }
+
+        function updateDashboard() {
+            if (events.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            eventsDashboard.innerHTML = '';
+            
+            events.forEach(event => {
+                const eventCard = document.createElement('div');
+                eventCard.className = `event-card theme-${event.theme}`;
+                
+                const timeData = calculateTimeData(event);
+                
+                eventCard.innerHTML = `
+                    <div class="event-header">
+                        <div class="event-emoji">${event.emoji}</div>
+                        <div class="event-info">
+                            <div class="event-title">${event.name}</div>
+                            <div class="event-date">${formatDate(event.date)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="countdown">
+                        <div class="time-unit">
+                            <div class="time-value">${timeData.days}</div>
+                            <div class="time-label">Days</div>
+                        </div>
+                        <div class="time-unit">
+                            <div class="time-value">${timeData.hours}</div>
+                            <div class="time-label">Hours</div>
+                        </div>
+                        <div class="time-unit">
+                            <div class="time-value">${timeData.minutes}</div>
+                            <div class="time-label">Minutes</div>
+                        </div>
+                        <div class="time-unit">
+                            <div class="time-value">${timeData.seconds}</div>
+                            <div class="time-label">Seconds</div>
+                        </div>
+                    </div>
+                    
+                    ${event.type === 'progress' ? `
+                    <div class="progress-container">
+                        <div class="progress-bar" style="width: ${timeData.progress}%"></div>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="event-actions">
+                        <button class="btn btn-secondary edit-btn" data-id="${event.id}">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-primary fullscreen-btn" data-id="${event.id}">
+                            <i class="fas fa-expand"></i> Fullscreen
+                        </button>
+                    </div>
+                `;
+                
+                eventsDashboard.appendChild(eventCard);
+            });
+            
+            // Add event listeners to edit buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.currentTarget.dataset.id;
+                    openModal(eventId);
+                });
+            });
+            
+            // Add event listeners to fullscreen buttons
+            document.querySelectorAll('.fullscreen-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.currentTarget.dataset.id;
+                    openFullscreen(eventId);
+                });
+            });
+        }
+
+        function calculateTimeData(event) {
+            const now = new Date();
+            const eventDate = new Date(event.date);
+            const diff = eventDate - now;
+            
+            if (event.type === 'countup') {
+                // For count up, we calculate time since the event
+                const timeSince = now - eventDate;
+                const days = Math.floor(timeSince / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((timeSince % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeSince % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeSince % (1000 * 60)) / 1000);
+                
+                return {
+                    days: days.toString().padStart(2, '0'),
+                    hours: hours.toString().padStart(2, '0'),
+                    minutes: minutes.toString().padStart(2, '0'),
+                    seconds: seconds.toString().padStart(2, '0'),
+                    progress: 0
+                };
+            } else if (event.type === 'progress') {
+                // For progress, we need a start date (using creation date)
+                const startDate = new Date(event.createdAt);
+                const totalDuration = eventDate - startDate;
+                const elapsed = now - startDate;
+                const progress = Math.min(100, Math.max(0, (elapsed / totalDuration) * 100));
+                
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                return {
+                    days: days >= 0 ? days.toString().padStart(2, '0') : Math.abs(days).toString().padStart(2, '0'),
+                    hours: hours >= 0 ? hours.toString().padStart(2, '0') : Math.abs(hours).toString().padStart(2, '0'),
+                    minutes: minutes >= 0 ? minutes.toString().padStart(2, '0') : Math.abs(minutes).toString().padStart(2, '0'),
+                    seconds: seconds >= 0 ? seconds.toString().padStart(2, '0') : Math.abs(seconds).toString().padStart(2, '0'),
+                    progress: progress
+                };
+            } else {
+                // Default countdown
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                return {
+                    days: days >= 0 ? days.toString().padStart(2, '0') : Math.abs(days).toString().padStart(2, '0'),
+                    hours: hours >= 0 ? hours.toString().padStart(2, '0') : Math.abs(hours).toString().padStart(2, '0'),
+                    minutes: minutes >= 0 ? minutes.toString().padStart(2, '0') : Math.abs(minutes).toString().padStart(2, '0'),
+                    seconds: seconds >= 0 ? seconds.toString().padStart(2, '0') : Math.abs(seconds).toString().padStart(2, '0'),
+                    progress: 0
+                };
+            }
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function startCountdowns() {
+            setInterval(() => {
+                updateDashboard();
+                
+                // Update fullscreen countdown if active
+                if (currentFullscreenEvent) {
+                    updateFullscreenCountdown();
+                }
+                
+                // Check for upcoming events every 30 seconds
+                if (Math.floor(Date.now() / 1000) % 30 === 0) {
+                    checkUpcomingEvents();
+                }
+            }, 1000);
+        }
+
+        function saveEvents() {
+            localStorage.setItem('chronopulse-events', JSON.stringify(events));
+        }
+
+        function applyTheme(theme) {
+            document.body.className = '';
+            if (theme !== 'default') {
+                document.body.classList.add(`theme-${theme}`);
+            }
+            localStorage.setItem('chronopulse-theme', theme);
+        }
+
+        function toggleTheme() {
+            const themes = ['default', 'party', 'anniversary', 'deadline', 'relaxation', 'birthday', 'custom-1', 'custom-2'];
+            const currentIndex = themes.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % themes.length;
+            currentTheme = themes[nextIndex];
+            applyTheme(currentTheme);
+            
+            // Show theme change toast
+            showToast('Theme Changed', `Switched to ${currentTheme} theme`, '🎨');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(events, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = 'chronopulse-events.json';
+            link.click();
+            
+            showToast('Data Exported', 'Your events have been exported', '📤');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = event => {
+                    try {
+                        const importedEvents = JSON.parse(event.target.result);
+                        if (Array.isArray(importedEvents)) {
+                            events = importedEvents;
+                            saveEvents();
+                            updateDashboard();
+                            showToast('Data Imported', 'Events imported successfully!', '📥');
+                        } else {
+                            showToast('Import Failed', 'Invalid file format', '❌', true);
+                        }
+                    } catch (error) {
+                        showToast('Import Failed', 'Error importing events', '❌', true);
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        function openFullscreen(eventId) {
+            currentFullscreenEvent = events.find(e => e.id === eventId);
+            if (!currentFullscreenEvent) return;
+            
+            // Apply event theme to fullscreen
+            fullscreenCountdown.className = `fullscreen-countdown theme-${currentFullscreenEvent.theme}`;
+            fullscreenEventName.textContent = currentFullscreenEvent.name;
+            fullscreenEventEmoji.textContent = currentFullscreenEvent.emoji;
+            
+            // Setup background based on current selection
+            setupFullscreenBackground();
+            
+            // Create background effects based on theme
+            createBackgroundEffects(currentFullscreenEvent.theme);
+            
+            // Reset style to default
+            styleOptions.forEach(opt => opt.classList.remove('active'));
+            document.querySelector('.style-option[data-style="default"]').classList.add('active');
+            currentStyle = 'default';
+            applyCountdownStyle(currentStyle);
+            
+            // Show fullscreen countdown
+            fullscreenCountdown.style.display = 'block';
+            updateFullscreenCountdown();
+            
+            // Initialize flip previous values
+            const timeData = calculateTimeData(currentFullscreenEvent);
+            flipPreviousValues = {
+                days: timeData.days,
+                hours: timeData.hours,
+                minutes: timeData.minutes,
+                seconds: timeData.seconds
+            };
+        }
+
+        function closeFullscreen() {
+            fullscreenCountdown.style.display = 'none';
+            currentFullscreenEvent = null;
+            
+            // Clear background effects
+            const floatingElements = document.querySelectorAll('.heart, .confetti, .floating-circle');
+            floatingElements.forEach(el => el.remove());
+        }
+
+        function updateFullscreenCountdown() {
+            if (!currentFullscreenEvent) return;
+            
+            const timeData = calculateTimeData(currentFullscreenEvent);
+            
+            if (currentStyle === 'flip') {
+                // Handle flip card animations
+                updateFlipCards('days', timeData.days);
+                updateFlipCards('hours', timeData.hours);
+                updateFlipCards('minutes', timeData.minutes);
+                updateFlipCards('seconds', timeData.seconds);
+                
+                flipPreviousValues = {
+                    days: timeData.days,
+                    hours: timeData.hours,
+                    minutes: timeData.minutes,
+                    seconds: timeData.seconds
+                };
+            } else {
+                // Standard update
+                fullscreenDays.textContent = timeData.days;
+                fullscreenHours.textContent = timeData.hours;
+                fullscreenMinutes.textContent = timeData.minutes;
+                fullscreenSeconds.textContent = timeData.seconds;
+            }
+        }
+
+        function updateFlipCards(unit, newValue) {
+            const element = document.getElementById(`fullscreen${unit.charAt(0).toUpperCase() + unit.slice(1)}`);
+            const oldValue = flipPreviousValues[unit];
+            
+            if (newValue !== oldValue) {
+                // Create flip animation
+                element.innerHTML = '';
+                
+                for (let i = 0; i < newValue.length; i++) {
+                    const digitContainer = document.createElement('div');
+                    digitContainer.className = 'flip-digit';
+                    
+                    const flipCard = document.createElement('div');
+                    flipCard.className = 'flip-card';
+                    
+                    const front = document.createElement('div');
+                    front.className = 'flip-card-front';
+                    front.textContent = oldValue[i] || '0';
+                    
+                    const back = document.createElement('div');
+                    back.className = 'flip-card-back';
+                    back.textContent = newValue[i];
+                    
+                    flipCard.appendChild(front);
+                    flipCard.appendChild(back);
+                    digitContainer.appendChild(flipCard);
+                    element.appendChild(digitContainer);
+                    
+                    // Trigger flip animation
+                    setTimeout(() => {
+                        flipCard.classList.add('flipping');
+                    }, i * 100);
+                    
+                    // Reset for next animation
+                    setTimeout(() => {
+                        flipCard.classList.remove('flipping');
+                        front.textContent = newValue[i];
+                    }, 600 + i * 100);
+                }
+            }
+        }
+
+        function createBackgroundEffects(theme) {
+            // Clear existing effects
+            const existingEffects = document.querySelectorAll('.heart, .confetti, .floating-circle');
+            existingEffects.forEach(el => el.remove());
+            
+            if (theme === 'birthday') {
+                // Create floating hearts for birthday theme
+                for (let i = 0; i < 20; i++) {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    heart.innerHTML = '💖';
+                    heart.style.left = `${Math.random() * 100}%`;
+                    heart.style.animationDelay = `${Math.random() * 5}s`;
+                    fullscreenCountdown.appendChild(heart);
+                }
+                
+                // Create confetti
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = `${Math.random() * 100}%`;
+                    confetti.style.animationDelay = `${Math.random() * 5}s`;
+                    confetti.style.backgroundColor = getRandomColor();
+                    fullscreenCountdown.appendChild(confetti);
+                }
+            } else if (theme === 'party') {
+                // Create colorful circles for party theme
+                for (let i = 0; i < 15; i++) {
+                    const circle = document.createElement('div');
+                    circle.className = 'floating-circle';
+                    circle.style.position = 'absolute';
+                    circle.style.width = `${Math.random() * 100 + 50}px`;
+                    circle.style.height = circle.style.width;
+                    circle.style.borderRadius = '50%';
+                    circle.style.background = `radial-gradient(circle, ${getRandomColor()}, transparent)`;
+                    circle.style.left = `${Math.random() * 100}%`;
+                    circle.style.top = `${Math.random() * 100}%`;
+                    circle.style.opacity = '0.3';
+                    circle.style.animation = `float ${Math.random() * 10 + 5}s infinite alternate`;
+                    fullscreenCountdown.appendChild(circle);
+                }
+            }
+        }
+
+        function getRandomColor() {
+            const colors = [
+                '#ec4899', '#fbbf24', '#a855f7', '#0ea5e9', '#10b981', '#ef4444'
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        function toggleBackgroundVisibility() {
+            backgroundVisible = !backgroundVisible;
+            if (currentBackground === 'theme') {
+                const effects = document.querySelectorAll('.heart, .confetti, .floating-circle');
+                effects.forEach(el => {
+                    el.style.opacity = backgroundVisible ? '0.7' : '0';
+                });
+            } else if (currentBackground.startsWith('custom-')) {
+                countdownBackground.style.opacity = backgroundVisible ? '0.7' : '0';
+            }
+        }
+
+        function applyCountdownStyle(style) {
+            // Remove all style classes
+            fullscreenCountdown.classList.remove('flip-style', 'liquid-style', 'glass-style', 'neon-style');
+            
+            // Add the selected style class
+            if (style !== 'default') {
+                fullscreenCountdown.classList.add(`${style}-style`);
+            }
+            
+            // Initialize flip cards if needed
+            if (style === 'flip' && currentFullscreenEvent) {
+                const timeData = calculateTimeData(currentFullscreenEvent);
+                flipPreviousValues = {
+                    days: timeData.days,
+                    hours: timeData.hours,
+                    minutes: timeData.minutes,
+                    seconds: timeData.seconds
+                };
+                
+                // Convert to flip card format
+                fullscreenDays.innerHTML = '';
+                fullscreenHours.innerHTML = '';
+                fullscreenMinutes.innerHTML = '';
+                fullscreenSeconds.innerHTML = '';
+                
+                ['days', 'hours', 'minutes', 'seconds'].forEach(unit => {
+                    const value = timeData[unit];
+                    const element = document.getElementById(`fullscreen${unit.charAt(0).toUpperCase() + unit.slice(1)}`);
+                    
+                    for (let i = 0; i < value.length; i++) {
+                        const digitContainer = document.createElement('div');
+                        digitContainer.className = 'flip-digit';
+                        
+                        const flipCard = document.createElement('div');
+                        flipCard.className = 'flip-card';
+                        
+                        const front = document.createElement('div');
+                        front.className = 'flip-card-front';
+                        front.textContent = value[i];
+                        
+                        flipCard.appendChild(front);
+                        digitContainer.appendChild(flipCard);
+                        element.appendChild(digitContainer);
+                    }
+                });
+            }
+        }
+
+        function showToast(title, message, emoji, isError = false) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'toast-error' : ''}`;
+            toast.innerHTML = `
+                <div class="toast-emoji">${emoji}</div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close">&times;</button>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+            
+            // Add close event
+            const closeBtn = toast.querySelector('.toast-close');
+            closeBtn.addEventListener('click', () => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            });
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.classList.remove('show');
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        function checkUpcomingEvents() {
+            const now = new Date();
+            
+            events.forEach(event => {
+                const eventDate = new Date(event.date);
+                const eventId = event.id;
+                const notificationTime = parseInt(event.notification) || 0;
+                
+                if (notificationTime > 0 && !shownNotifications.includes(eventId)) {
+                    const notificationDate = new Date(eventDate.getTime() - notificationTime * 60000);
+                    
+                    // Check if we should show notification now
+                    if (now >= notificationDate && now < eventDate) {
+                        const timeUntil = Math.round((eventDate - now) / 60000); // minutes until
+                        
+                        let timeText;
+                        if (timeUntil < 1) {
+                            timeText = 'less than a minute';
+                        } else if (timeUntil < 60) {
+                            timeText = `${timeUntil} minute${timeUntil !== 1 ? 's' : ''}`;
+                        } else {
+                            const hours = Math.floor(timeUntil / 60);
+                            timeText = `${hours} hour${hours !== 1 ? 's' : ''}`;
+                        }
+                        
+                        showToast(
+                            'Event Starting Soon',
+                            `${event.name} starts in ${timeText}`,
+                            event.emoji
+                        );
+                        
+                        // Mark as shown
+                        shownNotifications.push(eventId);
+                        localStorage.setItem('chronopulse-notifications', JSON.stringify(shownNotifications));
+                    }
+                }
+            });
+            
+            // Clean up old notifications for past events
+            shownNotifications = shownNotifications.filter(id => {
+                const event = events.find(e => e.id === id);
+                return event && new Date(event.date) > now;
+            });
+            localStorage.setItem('chronopulse-notifications', JSON.stringify(shownNotifications));
+        }
+
+        function populateEmojiPicker() {
+            emojiPicker.innerHTML = '';
+            
+            popularEmojis.forEach(emoji => {
+                const emojiOption = document.createElement('div');
+                emojiOption.className = 'emoji-option';
+                emojiOption.textContent = emoji;
+                emojiOption.addEventListener('click', () => {
+                    eventEmoji.value = emoji;
+                    emojiPicker.style.display = 'none';
+                });
+                
+                emojiPicker.appendChild(emojiOption);
+            });
+        }
+
+        function toggleEmojiPicker() {
+            emojiPicker.style.display = emojiPicker.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // ===== BACKGROUND MANAGEMENT FUNCTIONS =====
+
+        function loadBackgroundGallery() {
+            backgroundGallery.innerHTML = '';
+            
+            // Add upload button
+            const uploadBtn = document.createElement('div');
+            uploadBtn.className = 'background-option upload-background-btn';
+            uploadBtn.innerHTML = `
+                <i class="fas fa-plus"></i>
+                <span style="font-size: 0.8rem; margin-top: 5px;">Add Image</span>
+            `;
+            uploadBtn.addEventListener('click', () => backgroundUpload.click());
+            backgroundGallery.appendChild(uploadBtn);
+            
+            // Add custom backgrounds
+            customBackgrounds.forEach((bg, index) => {
+                const bgOption = document.createElement('div');
+                bgOption.className = `background-option ${currentBackground === `custom-${index}` ? 'active' : ''}`;
+                bgOption.style.backgroundImage = `url(${bg})`;
+                bgOption.setAttribute('data-bg-index', index);
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-bg';
+                removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeBackground(index);
+                });
+                
+                bgOption.appendChild(removeBtn);
+                bgOption.addEventListener('click', () => selectCustomBackground(index));
+                
+                backgroundGallery.appendChild(bgOption);
+            });
+        }
+
+        function setupBackgroundSelect() {
+            currentBackgroundSelect.innerHTML = `
+                <option value="theme">Theme Background</option>
+                <option value="none">No Background</option>
+            `;
+            
+            customBackgrounds.forEach((bg, index) => {
+                const option = document.createElement('option');
+                option.value = `custom-${index}`;
+                option.textContent = `Custom Background ${index + 1}`;
+                currentBackgroundSelect.appendChild(option);
+            });
+            
+            currentBackgroundSelect.value = currentBackground;
+        }
+
+        function handleBackgroundUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.startsWith('image/')) {
+                showToast('Invalid File', 'Please select an image file', '❌', true);
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                customBackgrounds.push(event.target.result);
+                localStorage.setItem('chronopulse-backgrounds', JSON.stringify(customBackgrounds));
+                loadBackgroundGallery();
+                setupBackgroundSelect();
+                showToast('Background Added', 'Custom background uploaded successfully', '🖼️');
+            };
+            reader.readAsDataURL(file);
+            
+            // Reset file input
+            e.target.value = '';
+        }
+
+        function handleBackgroundChange(e) {
+            currentBackground = e.target.value;
+            localStorage.setItem('chronopulse-current-bg', currentBackground);
+            
+            if (currentFullscreenEvent) {
+                setupFullscreenBackground();
+            }
+        }
+
+        function selectCustomBackground(index) {
+            currentBackground = `custom-${index}`;
+            localStorage.setItem('chronopulse-current-bg', currentBackground);
+            currentBackgroundSelect.value = currentBackground;
+            
+            if (currentFullscreenEvent) {
+                setupFullscreenBackground();
+            }
+            
+            loadBackgroundGallery(); // Update active states
+        }
+
+        function removeBackground(index) {
+            customBackgrounds.splice(index, 1);
+            localStorage.setItem('chronopulse-backgrounds', JSON.stringify(customBackgrounds));
+            
+            if (currentBackground === `custom-${index}`) {
+                currentBackground = 'theme';
+                localStorage.setItem('chronopulse-current-bg', currentBackground);
+                currentBackgroundSelect.value = currentBackground;
+                
+                if (currentFullscreenEvent) {
+                    setupFullscreenBackground();
+                }
+            }
+            
+            loadBackgroundGallery();
+            setupBackgroundSelect();
+            showToast('Background Removed', 'Custom background deleted', '🗑️');
+        }
+
+        function setupFullscreenBackground() {
+            // Clear existing background
+            countdownBackground.style.display = 'none';
+            const themeEffects = document.querySelectorAll('.heart, .confetti, .floating-circle');
+            themeEffects.forEach(el => el.remove());
+            
+            if (currentBackground === 'theme') {
+                // Show theme-based effects
+                createBackgroundEffects(currentFullscreenEvent.theme);
+                backgroundVisible = true;
+            } else if (currentBackground === 'none') {
+                // No background
+                backgroundVisible = false;
+            } else if (currentBackground.startsWith('custom-')) {
+                // Show custom background
+                const bgIndex = parseInt(currentBackground.split('-')[1]);
+                if (customBackgrounds[bgIndex]) {
+                    countdownBackground.src = customBackgrounds[bgIndex];
+                    countdownBackground.style.display = 'block';
+                    countdownBackground.style.opacity = backgroundVisible ? '0.7' : '0';
+                }
+            }
+        }
+
+        // ===== UTILITY FUNCTIONS =====
+
+        // Close modal when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target === eventModal) {
+                closeModalWindow();
+            }
+            if (e.target === backgroundModal) {
+                closeBackgroundModalWindow();
+            }
+        });
+
+        // Close fullscreen with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && fullscreenCountdown.style.display === 'block') {
+                closeFullscreen();
+            }
+        });
+
+        // Prevent context menu on long press
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('.event-card') || e.target.closest('.fullscreen-countdown')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
